@@ -1,0 +1,11 @@
+# Build output of `node build.js`.
+dist/
+# Copy of the built page and headless Chrome profile that the bench makes.
+tools/bench/index.html
+tools/bench/profile/
+node_modules/
+*.log
+# Audio files: recordings used for measurements are third-party and stay out of the repository.
+*.mp3
+*.wav
+*.flac

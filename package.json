@@ -1,0 +1,13 @@
+{
+  "name": "beatgen",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "description": "A browser generative-music app: rule-scored pattern search and pure Web Audio synthesis, with no samples.",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test/logic.test.js"
+  }
+}

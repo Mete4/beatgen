@@ -1,0 +1,14 @@
+BeatGen
+
+This product includes a JavaScript port of the DX7 emulation in msfa
+(music-synthesizer-for-android, https://github.com/google/music-synthesizer-for-android),
+Copyright 2012 Google Inc., licensed under the Apache License, Version 2.0
+(licenses/msfa-LICENSE.txt).
+
+The port is in src/dx7core.js. Changes from the original: the C++ code is ported to
+JavaScript and runs in an AudioWorklet and in Node; it keeps the envelopes, output-level and
+key scaling, velocity, rate scaling, the 32 algorithms, operator feedback, the pitch envelope
+and the pitch LFO.
+
+The detune table in src/audio.js holds values computed from the detune formula of Dexed
+(https://github.com/asb2m10/dexed). No Dexed code is included.

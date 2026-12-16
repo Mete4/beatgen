@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="BeatGen makes a new song in your browser with synthesis only. It uses up to ten threads, rules from music perception and a live mix check.">
+  <title>BeatGen</title>
+  <style>
+/*@@CSS@@*/
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#sequencerPanel">Skip to the step sequencer</a>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 16c3-6 6-6 9 0s6 6 9 0 4-4 5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <h1>BeatGen</h1>
+      </div>
+      <div class="transport" role="group" aria-label="Transport">
+        <button id="play" class="t-play" type="button" aria-label="Play"><svg class="t-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path class="i-play" d="M9.5 7.5v9l7-4.5z"/><g class="i-pause"><rect x="8" y="7.5" width="2.8" height="9" rx="0.8"/><rect x="13.2" y="7.5" width="2.8" height="9" rx="0.8"/></g></svg><span class="t-text">Play</span></button>
+        <button id="again" class="t-btn" type="button">New Song</button>
+        <button id="automix" class="t-btn t-quiet" type="button" aria-pressed="false" title="On: when a song ends, an echo out mixes into a new song. The new song comes in under an opening filter, in a compatible key and tempo. Off: at the end, the song goes back to bar 1 and pauses.">Auto Mix: Off</button>
+        <button id="weave" class="t-btn t-quiet" type="button" aria-pressed="false" title="Off: each new song plays complete from bar 1. On: you hear the loom make the song one thread at a time.">Weave Mode: Off</button>
+        <button id="skip" class="t-btn t-quiet" type="button">Finish This Thread</button>
+        <button id="skipall" class="t-btn t-quiet" type="button">Skip to Full Song</button>
+      </div>
+      <div class="readout" aria-live="polite">
+        <span id="status" role="status">Press Play to hear a complete new song.</span>
+        <span id="statusDetail" class="mono"></span>
+      </div>
+    </header>
+
+    <aside class="vibe" aria-label="Vibe">
+      <details class="vibe-box" open>
+        <summary>Vibe</summary>
+        <fieldset class="field">
+          <legend>Genre <span class="badge mono" id="genreTempo"></span></legend>
+          <div class="genre-list" id="genrePills"></div>
+          <p class="note" id="genreDesc"></p>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Mood</legend>
+          <div class="seg" id="moodPills"></div>
+        </fieldset>
+        <div class="field fader">
+          <label for="energySlider" id="energyLabel">Intensity <output id="energyVal" class="mono">70%</output></label>
+          <input id="energySlider" type="range" min="15" max="100" value="70">
+          <p class="note" data-info="energyLabel">The peaks get a brighter sound, more ghost notes and a doubled hook.</p>
+        </div>
+        <div class="field fader">
+          <label for="gritSlider" id="gritLabel">Sound Grit <output id="gritVal" class="mono">55%</output></label>
+          <input id="gritSlider" type="range" min="0" max="100" value="55">
+          <p class="note" data-info="gritLabel">Adds growl and distortion to the bass and the synths.</p>
+        </div>
+        <div class="field fader">
+          <span class="fader-head" id="lengthLabel">Song Length <output id="lengthVal" class="mono" for="lengthLow lengthHigh">2&ndash;4 min</output></span>
+          <div class="range2" role="group" aria-labelledby="lengthLabel">
+            <div class="range2-fill" id="lengthFill" aria-hidden="true"></div>
+            <input id="lengthLow" type="range" min="1" max="7" step="0.5" value="2" aria-label="Shortest song length in minutes">
+            <input id="lengthHigh" type="range" min="1" max="7" step="0.5" value="4" aria-label="Longest song length in minutes">
+          </div>
+        </div>
+        <label class="toggle">
+          <input id="switchCheck" type="checkbox" checked>
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span id="switchLabel">Surprise Beat Switch</span>
+        </label>
+        <p class="note" data-info="switchLabel">In the last peak, the drum groove and the bass octave change, so the second half sounds new. Just before the switch, the music stops for half a bar and a reverse-cymbal swell leads into the new groove. Producers use a groove switch to open the last section of a song, for example a change to a half-time feel after a short silence (Cobb 2025). Dropping the beat for half a bar or a full bar and a reverse cymbal are common ways into a new section (Loopcloud).</p>
+      </details>
+    </aside>
+
+    <main class="stage">
+      <dl class="facts" id="songFacts" aria-label="This song"></dl>
+      <section class="panel sequencer-panel" id="sequencerPanel" aria-labelledby="sequencerTitle">
+        <div class="panel-head sequencer-head">
+          <h2 id="sequencerTitle">Step sequencer</h2>
+          <div class="sequencer-span" id="sequencerSpan" role="group" aria-label="Bars on the step sequencer">
+            <button type="button" data-bars="4" aria-pressed="true">4 bars</button>
+            <button type="button" data-bars="1" aria-pressed="false">1 bar</button>
+          </div>
+        </div>
+        <p class="note" data-info="sequencerTitle">Each ring is one thread. The kick is at the center and the counter-melody is at the rim. Each cell is one 16th note, and a bright cell is a note. In a bright cell, the dot shows the pitch: a dot near the outer edge of the ring is a higher note. Only the bass, hook and counter-melody rings have dots. The white wedge is the playhead. The rays at the rim show the live spectrum, with the low frequencies at the top.</p>
+        <div class="sequencer-col">
+          <div class="sequencer-wrap">
+            <canvas id="sequencer" role="img" aria-label="Step sequencer. Ten rings of steps show four bars of the song."></canvas>
+          </div>
+        </div>
+        <ol class="threads" id="threadList" aria-label="Threads"></ol>
+      </section>
+
+      <section class="panel arrangement-panel" aria-labelledby="arrangementTitle">
+        <div class="panel-head">
+          <h2 id="arrangementTitle">Arrangement</h2>
+          <p class="note" id="arrangementSub"></p>
+        </div>
+        <p class="note" data-info="arrangementTitle">The Level band shows two values for each bar. The filled area is the planned level: the parts that play, the filters and the fades. The white line is the measured loudness of the bars that played (RMS of the output, 0 to &minus;36 dB). Each row below the band is one thread. A bright cell shows that the thread plays in that bar. A dark notch at the end of a bar is a drum fill. A pink mark above a bar is the beat switch.</p>
+        <canvas id="arrangement" role="img" tabindex="0" aria-label="Arrangement. Click a bar to go to it. The arrow keys move to the previous or the next section."></canvas>
+        <p class="note" id="formNote" data-info="arrangementTitle"></p>
+      </section>
+    </main>
+
+    <button id="playDock" class="t-play play-dock" type="button" aria-label="Play" hidden><svg class="t-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path class="i-play" d="M9.5 7.5v9l7-4.5z"/><g class="i-pause"><rect x="8" y="7.5" width="2.8" height="9" rx="0.8"/><rect x="13.2" y="7.5" width="2.8" height="9" rx="0.8"/></g></svg></button>
+    <div class="side">
+      <aside class="inspect" aria-label="Inspector">
+        <div class="tabs" role="tablist" aria-label="Inspector views">
+          <button class="tab" role="tab" id="tab-why" aria-controls="view-why" aria-selected="true" type="button">Why</button>
+          <button class="tab" role="tab" id="tab-chords" aria-controls="view-chords" aria-selected="false" tabindex="-1" type="button">Chords</button>
+          <button class="tab" role="tab" id="tab-mix" aria-controls="view-mix" aria-selected="false" tabindex="-1" type="button">Mix</button>
+          <button class="tab" role="tab" id="tab-search" aria-controls="view-search" aria-selected="false" tabindex="-1" type="button">Search</button>
+          <button class="tab" role="tab" id="tab-about" aria-controls="view-about" aria-selected="false" tabindex="-1" type="button">About</button>
+        </div>
+
+        <section class="view" role="tabpanel" id="view-why" aria-labelledby="tab-why">
+          <h2 id="ruleTitle">Rules</h2>
+          <p class="note" id="ruleSub"></p>
+          <ul class="rules" id="ruleList"></ul>
+        </section>
+
+        <section class="view" role="tabpanel" id="view-chords" aria-labelledby="tab-chords" hidden>
+          <h2>Key and chords</h2>
+          <p class="note" id="scaleSub"></p>
+          <div class="scale" id="scale"></div>
+          <div class="progs" id="progs"></div>
+          <p class="note" id="progNote"></p>
+        </section>
+
+        <section class="view" role="tabpanel" id="view-mix" aria-labelledby="tab-mix" hidden>
+          <h2>Mix map</h2>
+          <p class="note" id="mixSub"></p>
+          <div id="mix" class="mix"></div>
+        </section>
+
+        <section class="view" role="tabpanel" id="view-search" aria-labelledby="tab-search" hidden>
+          <h2 id="searchTitle">The search</h2>
+          <p class="note" data-info="searchTitle">Each dot is one pattern that the loom tried. For each thread, the line shows the best pattern up to that point.</p>
+          <canvas role="img" id="chart" aria-label="Search chart. It shows the fit scores of the tried patterns of each thread, one column for each bar."></canvas>
+        </section>
+
+        <section class="view about" role="tabpanel" id="view-about" aria-labelledby="tab-about" hidden>
+          <h2>How the loom works</h2>
+          <ol class="how">
+            <li><strong>Select or roll a genre.</strong> The genre and the mood set the tempo, the drum pattern, the scale, the song shape and the instruments. You do not select a scale or a chord.</li>
+            <li><strong>Weave each thread.</strong> A searched thread starts as a random pattern of 16 steps. In each bar, the loom tries small changes and keeps the change with the best score against rules for rhythm, harmony and melody. You hear this first climb. Then the loom climbs from seven more random starts. The thread keeps the best of the eight patterns.</li>
+            <li><strong>Listen to the mix.</strong> After the loom locks all eight searched threads, it measures the real sound of each thread in six frequency bands. Then it changes five threads again, so that no two threads fill one band at the same time.</li>
+            <li><strong>Hold the bed.</strong> Some genres add a ninth thread that the search does not change: a held chord bed. The bed pumps with the kick, and its filter moves up and down slowly over many bars.</li>
+            <li><strong>Build the song.</strong> The loom selects a song shape for the genre. Breakdowns get a second chord loop, which ends with a pull back to the home chord.</li>
+            <li><strong>Synthesize each sound.</strong> FM synthesis makes the basses, bells and keys. A plucked-string model makes the guitar, and three formant filters make the vocal chops. A three-band compressor and a limiter give the final mix.</li>
+          </ol>
+          <p class="note"><strong>Limits.</strong> The rules and the Markov tables are short musical guidelines. They are not neural networks that learned from recordings. Apart from swing, all timing offsets are less than 12 milliseconds, so the groove stays tight (Davies et al. 2013). Use headphones to hear the deep bass. If an iPhone stays silent, turn off silent mode.</p>
+          <h2>Cited sources</h2>
+          <p>Each value in the app has its number on a cited page, comes from a measurement, or is marked as a chosen default. The file <a rel="noopener" target="_blank" href="https://github.com/Mete4/beatgen/blob/main/docs/evidence.md">docs/evidence.md</a> in the source code lists the basis of each value.</p>
+          <ul class="src">
+            <li id="s-stabs"><strong>Attack: Levelling Up Your Chord Stabs, Kerri Chandler Chords, Deep House Chords.</strong> Bar 4 changes the rhythm, and bar 8 has a second change. The chords are minor 7th and 9th chords, with the 7th as the lowest note.</li>
+            <li id="s-butler"><strong>Butler 2006.</strong> Unlocking the Groove: Rhythm, Meter, and Musical Design in Electronic Dance Music. Mark J. Butler, Indiana University Press. <a rel="noopener" target="_blank" href="https://search.worldcat.org/title/61162077">WorldCat entry</a></li>
+            <li id="s-caplin"><strong>Caplin 1998.</strong> Classical Form. Oxford University Press.</li>
+            <li id="s-chowning"><strong>Chowning 1973.</strong> The Synthesis of Complex Audio Spectra by Means of Frequency Modulation. JAES 21(7), 526&ndash;534. <a rel="noopener" target="_blank" href="https://aes.org/publications/elibrary/elibrary-page/?id=1954">AES E-Library</a></li>
+            <li id="s-collier"><strong>Collier &amp; Hubbard 2001.</strong> Musical scales and evaluations of happiness and awkwardness: effects of pitch, direction, and scale mode. American Journal of Psychology 114(3), 355&ndash;375. <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/11641885/">PubMed</a></li>
+            <li id="s-freire"><strong>Freire et al. 2018.</strong> Proceedings of the Sound and Music Computing Conference (SMC 2018). Strumming on an Acoustic Nylon Guitar: Microtiming, Beat Control and Rhythmic Expression in Three Different Accompaniment Patterns. Strummed chords: 11&ndash;23 ms from one string to the next (Table 3). BeatGen uses the median, 13 ms. <a rel="noopener" target="_blank" href="https://musica.ufmg.br/lapis/wp-content/uploads/sites/9/2019/04/Freire-et-al-smc2018.pdf">PDF</a></li>
+            <li id="s-alphajuno"><strong>Alpha Juno-2 manual.</strong> Roland, 1985. Pulse wave 03 and sawtooth wave 03 have a pulse width that the LFO can sweep (PW/PWM depth and PWM rate, 0&ndash;127); the sub oscillator sounds one or two octaves lower; the chorus has its own rate. The sound chart lists the &ldquo;What the&rdquo; tone (the Hoover; Wikipedia, Hoover sound). Wikipedia (Hoover sound) names the PWM sawtooth, with this manual as its citation, and heavy pulse width modulation with a thick chorus, with no citation. The rates in Hz, the width ranges, the levels and the sub octave are chosen defaults. <a rel="noopener" target="_blank" href="https://archive.org/details/synthmanual-roland-juno-2-owners-manual">Manual (Internet Archive)</a></li>
+            <li id="s-sdsv"><strong>Simmons SDS-V.</strong> SyntherJack, SDSV voice board: one VCO with triangle outputs, a noise generator, an SSM2044 4-pole filter, noise/VCO balance, noise sweep and click. The noise level, sweep and decay are chosen defaults. <a rel="noopener" target="_blank" href="https://syntherjack.net/sdsv-voice-board/">SDSV voice board</a></li>
+            <li id="s-cowbell808"><strong>TR-808 cowbell.</strong> Werner, Abel &amp; Smith 2014, More Cowbell (AES 137th Convention): 540 and 800 Hz rectangular waves and a sharp attack with a two-stage decay. Baratatronix: a first stage of about 50 ms to half level, then a tail of about 500 ms. A real 808 measured in dfl/faust-examples pull request 1: &minus;20 dB at 127 ms and &minus;60 dB at 459 ms. <a rel="noopener" target="_blank" href="https://www.researchgate.net/publication/267629988_More_Cowbell_a_Physically-Informed_Circuit-Bendable_Digital_Model_of_the_TR-808_Cowbell">Paper</a> <a rel="noopener" target="_blank" href="https://www.baratatronix.com/blog/606-cymbal-and-hi-hat-synthesis-nnfnz">Baratatronix</a> <a rel="noopener" target="_blank" href="https://github.com/dfl/faust-examples/pull/1">Measurement</a></li>
+            <li id="s-flstudio"><strong>FL Studio manual.</strong> Image-Line, Channel Settings. In Mono mode, two notes that overlap &ldquo;slide&rdquo; one to another; Porta slides the pitch from note to note. The 808 glide follows this: a slide moves the pitch of the voice that sounds, with no new attack. The 70 ms slide time and the two-step minimum note are chosen defaults. <a rel="noopener" target="_blank" href="https://www.image-line.com/fl-studio-learning/fl-studio-online-manual/html/chansettings_misc.htm">Channel Settings</a></li>
+            <li id="s-cobb"><strong>Cobb 2025.</strong> Music Theory Online 31(2). Switch Up the Groove: Idiosyncratic Approaches to Form and Texture in Recent Popular Music. A &ldquo;beat switch&rdquo; opens the final section of a song (compound AAB form), with a new groove such as a half-time feel or a trap beat, often after a silence. In the examples the new groove stays to the end; BeatGen returns to the main groove after at most 8 bars (a chosen default). Loopcloud, Essential Music Production Transition Techniques: remove the drum loop for &ldquo;half a bar or even a full bar&rdquo; before a new section, and a reverse cymbal builds into a new phrase. BeatGen uses the half bar and the swell together (a chosen combination). <a rel="noopener" target="_blank" href="https://www.mtosmt.org/issues/mto.25.31.2/mto.25.31.2.cobb.html">MTO article</a></li>
+            <li id="s-davies"><strong>Davies et al. 2013.</strong> Music Perception 30(5). The Effect of Microtiming Deviations on the Perception of Groove in Short Rhythms. <a rel="noopener" target="_blank" href="https://repositorio.inesctec.pt/handle/123456789/3901?mode=full">INESC TEC repository</a></li>
+            <li id="s-deepbed"><strong>Deep-house bed.</strong> MusicRadar on atmospheric pads (saw pad, 12 dB low-pass, slow sine LFO). Hyperbits (about 10 dB of pump). Ben Rainey on sidechain compression for house (a release of 200&ndash;400 ms in deep house). Cymatics (ghost sidechain in breakdowns). The filter range is a chosen default.</li>
+            <li id="s-dj"><strong>DJ moves and build-ups.</strong> The Allen &amp; Heath Xone:92 Mk2 user guide gives the full kill, 12 dB/oct, 220 Hz and 2.4 kHz. MusicRadar: DJ EQ tricks (a bass cut of 1&ndash;2 bars), 8 drop recipes, snare roll, basic synth riser, build-up and breakdown, trap build, vocal stutter and synced tape stop. Attack: 10 snare rolls, a breakdown recipe, the endless riser and transition FX. Solberg &amp; Dibben 2019: five syncopated snare hits. Kim et al., ISMIR 2020: changes on multiples of 32 beats. The live Filter knob copies the color FX FILTER in the manuals of the Pioneer DJM-A9 and DJM-900NXS2. Its end points (200 Hz and 5 kHz) are chosen defaults. The Loop Roll copies the Beat FX ROLL in the DJM-900NXS2 manual. For the next key, Auto Mix uses the safe moves of the Camelot wheel (Mixed In Key). It keeps the tempo inside the 8% pitch range of a Technics SL-1200. The song leveler uses the K-weighting of ITU-R BS.1770-4 to measure loudness. Its target is the drop loudness of a 122 BPM melodic house track. The reverb send has the &ldquo;Abbey Road&rdquo; EQ (600 Hz and 10 kHz, Production Expert). In a breakdown, the &ldquo;turned&rdquo; hook uses the idea of Butler 2001 (&ldquo;Turning the Beat Around&rdquo;, Music Theory Online 7.6). The EQ knobs have the range of the Pioneer manuals (&minus;26 dB to +6 dB) and the band points of the music channel of the Xone:92 (220 Hz, 1.8 kHz, 2.4 kHz). The two filter shapes of the breakdowns come from measurements of a 122 BPM melodic house track. These values are chosen defaults: the &ldquo;pulse&rdquo; breakdown, the chance of an echo out (60%) and the chance of a bass cut (50%).</li>
+            <li id="s-fux"><strong>Fux, translated by Mann, 1965.</strong> The Study of Counterpoint (Gradus ad Parnassum). Norton. Perfect and imperfect consonances. Motion from an imperfect to a perfect consonance is only by contrary motion.</li>
+            <li id="s-gomez"><strong>Gomez &amp; Danuser 2007.</strong> Relationships Between Musical Structure and Psychophysiological Measures of Emotion. Emotion 7(2), 377-387. <a rel="noopener" target="_blank" href="https://www.cs.tufts.edu/~jacob/250hcm/gomez.pdf">PDF</a></li>
+            <li id="s-grewe"><strong>Grewe et al. 2007.</strong> Music Perception 24(3). Chills come after the entry of a voice, after loudness changes and after modulations.</li>
+            <li id="s-hyperbits"><strong>Hyperbits.</strong> EDM Song Structure: DJ intros are &ldquo;often 8, 16, or 32 bars in length&rdquo;. <a rel="noopener" target="_blank" href="https://hyperbits.com/blog/edm-song-structure/">Hyperbits blog</a></li>
+            <li id="s-huron"><strong>Huron 2001.</strong> Music Perception 19(1). Tone and Voice: A Derivation of the Rules of Voice-Leading from Perceptual Principles. <a rel="noopener" target="_blank" href="https://doi.org/10.1525/mp.2001.19.1.1">DOI</a></li>
+            <li id="s-juno60"><strong>Juno-60 service notes.</strong> Roland, 1983. Each voice has one DCO with a sawtooth, a pulse wave and a sub square that a flip-flop divides to half the frequency. The IR3109 filter has four poles, 24 dB/oct (Electric Druid; AMSynths). Chorus I: a triangle LFO at 0.5 Hz in the notes, 0.513 Hz measured, with delays from 1.66 to 5.35 ms (pendragon-andyh, Juno60 chorus analysis). The sub level and the chorus mix are chosen defaults. <a rel="noopener" target="_blank" href="https://github.com/pendragon-andyh/Juno60/blob/master/Chorus/README.md">Chorus analysis</a></li>
+            <li id="s-karplus"><strong>Karplus &amp; Strong 1983.</strong> Computer Music Journal 7(2), 43&ndash;55. Digital Synthesis of Plucked-String and Drum Timbres.</li>
+            <li id="s-krumhansl"><strong>Krumhansl &amp; Kessler 1982.</strong> Psychological Review 89(4). Tracing the Dynamic Changes in Perceived Tonal Organization in a Spatial Representation of Musical Keys. <a rel="noopener" target="_blank" href="https://bibbase.org/network/publication/krumhansl-kessler-tracingthedynamicchangesinperceivedtonalorganizationinaspatialrepresentationofmusicalkeys-1982">BibBase entry</a></li>
+            <li><strong>Lerdahl and Jackendoff 1983.</strong> MIT Press: A Generative Theory of Tonal Music.</li>
+            <li><strong>Longuet-Higgins and Lee 1984.</strong> Music Perception 1(4): The Rhythmic Interpretation of Monophonic Music.</li>
+            <li id="s-melodic-mix"><strong>Melodic House mix balance.</strong> Beatportal: a 120 Hz high-pass on all parts except the kick and the bass, and a pad filter that changes over 16 bars. The kick shape, the master drive and a 6-band trim have a calibration: the spectrum, loudness and crest factor of the drop agree within 2 dB with the drops of one 122 BPM melodic house track.</li>
+            <li id="s-housearr"><strong>Melodics, A Producer's Guide to Dance &amp; Disco; MusicRadar, house music 2023.</strong> A percussive intro of 16&ndash;32 bars. One new layer each 8 or 16 bars. Grooves A and B. The first breakdown is shorter than the second.</li>
+            <li id="s-keychange"><strong>MusicRadar on modulation.</strong> The song changes key one time, at about two-thirds of its length or at the final chorus. The dominant of the new key comes first.</li>
+            <li id="s-nesdev"><strong>NESdev wiki.</strong> APU Pulse: duty cycles of 12.5, 25, 50 and 75%, and a tone of f = fCPU / (16 (t + 1)) for an 11-bit timer t. APU Triangle: a 32-step, 4-bit triangle at f = fCPU / (32 (t + 1)). Cycle reference chart: the NTSC CPU clock is 21.477272 MHz / 12. The Pulse Line counter-melody is the second pulse channel at 25%; the Triangle Tom sets the triangle pitch again in steps. Its sweep, steps, decay and level are chosen defaults. <a rel="noopener" target="_blank" href="https://www.nesdev.org/wiki/APU_Pulse">APU Pulse</a> <a rel="noopener" target="_blank" href="https://www.nesdev.org/wiki/APU_Triangle">APU Triangle</a></li>
+            <li id="s-pandocs"><strong>Pan Docs.</strong> Game Boy audio registers: the wave channel plays 32 samples of 4 bits each, at a tone frequency of 65536 / (2048 &minus; period) Hz, with levels of 100, 50 and 25%. The ramp in the wave memory is a chosen default. <a rel="noopener" target="_blank" href="https://gbdev.io/pandocs/Audio_Registers.html">Audio Registers</a></li>
+            <li id="s-peakstudios"><strong>Peak-Studios.</strong> Audio compressor release time calculator: a mastering limiter release of 100-400 ms. <a rel="noopener" target="_blank" href="https://www.peak-studios.de/en/audio-kompressor-release-zeit-rechner/">Peak-Studios</a></li>
+            <li id="s-osborn"><strong>Osborn 2013.</strong> Music Theory Spectrum 35(1). Subverting the Verse&ndash;Chorus Paradigm: Terminally Climactic Forms in Recent Rock Music.</li>
+            <li id="s-peterson"><strong>Peterson &amp; Barney 1952.</strong> JASA 24(2), 175&ndash;184. Control Methods Used in a Study of the Vowels. The vocal chop uses the women's average formants of Table II. Joliveau, Smith &amp; Wolfe 2004 (Nature 427, 116): sopranos raise the lowest resonance to the sung pitch when the pitch is above it, so the chop moves F1 up to the note. The drive and the level are measured, and the filter widths are chosen defaults. <a rel="noopener" target="_blank" href="https://www.sfu.ca/sonic-studio-webdav/handbook/Formant.html">Formant table</a> <a rel="noopener" target="_blank" href="https://newt.phys.unsw.edu.au/~jw/reprints/SopranoNat.pdf">Joliveau 2004</a></li>
+            <li id="s-plomp"><strong>Plomp &amp; Levelt 1965.</strong> JASA 38. Tonal Consonance and Critical Bandwidth. <a rel="noopener" target="_blank" href="https://pubmed.ncbi.nlm.nih.gov/5831012/">PubMed</a></li>
+            <li id="s-roads"><strong>Roads 2004.</strong> Microsound. MIT Press.</li>
+            <li id="s-schoenberg"><strong>Schoenberg 1967.</strong> Fundamentals of Musical Composition. Faber. Sentence, period, developing variation, sequence, inversion, augmentation and liquidation.</li>
+            <li id="s-sloboda"><strong>Sloboda 1991.</strong> Psychology of Music 19(2), 110&ndash;120. Music structure and emotional response: some empirical findings. Sequences, appoggiaturas and harmonies that the listener does not expect.</li>
+            <li id="s-solberg"><strong>Solberg &amp; Dibben 2019.</strong> Music Perception 36(4). Peak Experiences with Electronic Dance Music. <a rel="noopener" target="_blank" href="https://eprints.whiterose.ac.uk/id/eprint/145911/">White Rose eprint</a></li>
+            <li id="s-spicer"><strong>Spicer 2004; Attas 2015.</strong> Twentieth-Century Music 1(1): (Ac)cumulative Form in Pop-Rock Music. Music Theory Spectrum 37(2): Form as Process: The Buildup Introduction in Popular Music.</li>
+            <li id="s-stroud"><strong>Stroud 2022.</strong> Form and harmony in Top-40 songs. Music Theory Online 28(2), DOI 10.30535/mto.28.2.9. Sections have 8 or 16 bars, and sometimes 12. Progressions of 4 bars repeat. The chorus has a slower harmonic rhythm.</li>
+            <li id="s-nobile"><strong>Summach 2011; Nobile 2020.</strong> Music Theory Online 17(3): The Structure, Function, and Genesis of the Prechorus. Oxford University Press: Form as Harmony in Rock Music.</li>
+            <li id="s-szabo"><strong>Szabo 2010.</strong> How to Emulate the Super Saw. KTH, B.Sc. thesis. <a rel="noopener" target="_blank" href="https://www.adamszabo.com/internet/adam_szabo_how_to_emulate_the_super_saw.pdf">PDF of the thesis</a></li>
+            <li id="s-tempo"><strong>Tempo and swing.</strong> The spec boxes of Attack Beat Dissected (deep house, UK garage, 2-step, synthwave, techno, drum and bass). Beatportal and The Producer School (melodic house, 122&ndash;125 BPM). MusicRadar (trance, trap, lo-fi). Resident Advisor, review of &ldquo;Amapiano Now&rdquo; (100&ndash;120 BPM). Acid techno, breakcore, drift phonk, afrobeats, bass house and chiptune have no tempo source. These genres use the range of the nearest genre with a source, or a chosen default.</li>
+            <li id="s-temperley"><strong>Temperley &amp; Tan 2013.</strong> Emotional Connotations of Diatonic Modes. Music Perception 30(3), 237-257. <a rel="noopener" target="_blank" href="https://davidtemperley.com/wp-content/uploads/2015/11/temperley-tan.pdf">PDF</a></li>
+            <li id="s-toussaint"><strong>Toussaint 2005.</strong> BRIDGES. The Euclidean Algorithm Generates Traditional Musical Rhythms. <a rel="noopener" target="_blank" href="https://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf">PDF</a></li>
+            <li id="s-turrell"><strong>Turrell et al. 2025.</strong> Music Perception 42(3), DOI 10.1525/mp.2024.aa004. In EDM, a break routine lasts about 20 s.</li>
+            <li id="s-tymoczko"><strong>Tymoczko 2011.</strong> A Geometry of Music. Oxford University Press. <a rel="noopener" target="_blank" href="https://mtosmt.org/issues/mto.11.17.3/mto.11.17.3.hook.html">Music Theory Online review</a></li>
+            <li id="s-werner"><strong>Werner, Abel &amp; Smith 2014.</strong> The TR-808 Cymbal: a Physically-Informed, Circuit-Bendable, Digital Model. ICMC/SMC 2014, section 3 (the metal oscillator bank) and section 4 (band-pass filters at 3440 and 7100 Hz, used in the reverse cymbal).</li>
+            <li id="s-wilson"><strong>Wilson 2013.</strong> A Tale of Two Clocks: Scheduling Web Audio with Precision. <a rel="noopener" target="_blank" href="https://web.dev/articles/audio-scheduling">web.dev</a></li>
+            <li id="s-witek"><strong>Witek et al. 2014.</strong> PLOS ONE 9(4). Syncopation, Body-Movement and Pleasure in Groove Music. <a rel="noopener" target="_blank" href="https://doi.org/10.1371/journal.pone.0094446">Open-access article</a></li>
+            <li id="s-dx7"><strong>Yamaha DX7 ROM1A, voice 11 &ldquo;E.PIANO 1&rdquo;.</strong> The conversion uses the formulas of msfa (Raph Levien, <a rel="noopener" target="_blank" href="https://github.com/google/music-synthesizer-for-android">GitHub</a>) and Dexed (<a rel="noopener" target="_blank" href="https://github.com/asb2m10/dexed">GitHub</a>). The feedback of operator 6 is a fixed wave shape, which is an approximation. The other DX7 instruments (brass, strings, organ, clav, marimba and more) play 14 factory voices through a port of the msfa engine in an AudioWorklet. The level of each voice is measured against E.PIANO 1.</li>
+          </ul>
+          <p class="note mono">BeatGen &middot; <span id="instCount">49</span> instruments &middot; no samples and no libraries</p>
+        </section>
+      </aside>
+        <details class="vibe-box dj-box">
+          <summary id="djSummary">DJ Board &middot; optional</summary>
+          <p class="note" data-info="djSummary">Each song plays its own DJ moves. A bright outline shows the move that the song plays now. Use the board only to play on top of the song. The kills and the filter change the music and the drums together. To give the filter back to the song, turn it to the center. EQ: each band goes from &minus;26 dB to +6 dB. Double-click a band to reset it.</p>
+          <div class="dj-row" role="group" aria-label="Isolator kills">
+            <button id="djLow" class="t-btn dj-btn" type="button" aria-pressed="false" title="While it is on, it removes all sound below 220 Hz (key Q)">Bass Kill <kbd>Q</kbd></button>
+            <button id="djHigh" class="t-btn dj-btn" type="button" aria-pressed="false" title="While it is on, it removes all sound above 2.4 kHz (key W)">High Kill <kbd>W</kbd></button>
+          </div>
+          <div class="dj-eq" role="group" aria-label="Three-band EQ">
+            <label>High <input id="djEqHigh" class="dj-eq-knob" data-band="high" type="range" min="-26" max="6" step="0.5" value="0"><output class="mono" id="djEqHighVal">0 dB</output></label>
+            <label>Mid <input id="djEqMid" class="dj-eq-knob" data-band="mid" type="range" min="-26" max="6" step="0.5" value="0"><output class="mono" id="djEqMidVal">0 dB</output></label>
+            <label>Low <input id="djEqLow" class="dj-eq-knob" data-band="low" type="range" min="-26" max="6" step="0.5" value="0"><output class="mono" id="djEqLowVal">0 dB</output></label>
+          </div>
+          <div class="field fader">
+            <label for="djFilter" id="djFilterLabel">Filter <output id="djFilterVal" class="mono">Off</output></label>
+            <input id="djFilter" type="range" min="-100" max="100" value="0" step="1" aria-describedby="djFilterHelp">
+            <p class="note" id="djFilterHelp" data-info="djFilterLabel">Left of the center: the cutoff of a low-pass filter moves down to 200 Hz. On the other side of the center: the cutoff of a high-pass filter moves up to 5 kHz. Double-click to reset. At the center, the song plays its own filter moves.</p>
+          </div>
+          <div class="dj-row" role="group" aria-label="Effects">
+            <button id="djEcho" class="t-btn dj-btn" type="button" title="Sends one beat of the music into a one-beat echo with 50% feedback (key E)">Echo Throw <kbd>E</kbd></button>
+            <button id="djBrake" class="t-btn dj-btn" type="button" title="In the last 1.5 beats of the bar that plays now (or of the next bar, if those beats have started), the music slows to a stop, as a turntable does when its power goes off. On the next bar, the song starts again. (key B)">Brake <kbd>B</kbd></button>
+            <button id="drumRollBtn" class="t-btn dj-btn" type="button" title="Adds a snare roll and a short rise on the last beat of a later bar. The engine prepares the music 1 to 3 seconds in advance. Thus the roll plays on the first bar that is not prepared yet, about 1 to 5 seconds after your click. (key D)"><span class="dj-label">Drum Roll</span> <kbd>D</kbd></button>
+          </div>
+          <div class="dj-row" role="group" aria-label="Loop roll">
+            <button id="djRoll" class="t-btn dj-btn" type="button" aria-pressed="false" title="Hold to repeat a short part of the music, from the next 16th step. Release to go back to the song. (hold key R)">Hold: Loop Roll <kbd>R</kbd></button>
+            <label class="sr-only" for="djRollSize">Loop roll length</label>
+            <select id="djRollSize" class="dj-select">
+              <option value="1">1 beat</option>
+              <option value="0.5" selected>1/2 beat</option>
+              <option value="0.25">1/4 beat</option>
+              <option value="0.125">1/8 beat</option>
+            </select>
+          </div>
+          <button id="djMixOut" class="t-btn dj-btn dj-wide" type="button" title="At the next bar line, one beat goes into the echo and the music stops. While the echo decays, a new song starts. (key N)">Echo Out to Next Song <kbd>N</kbd></button>
+        </details>
+    </div>
+  </div>
+
+  <script id="logic">
+/*@@LOGIC@@*/
+  </script>
+  <script id="dx7">
+/*@@DX7@@*/
+  </script>
+  <script id="audio">
+/*@@AUDIO@@*/
+  </script>
+  <script id="app">
+/*@@APP@@*/
+  </script>
+</body>
+</html>
